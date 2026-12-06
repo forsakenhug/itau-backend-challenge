@@ -5,22 +5,17 @@ Implementação independente do desafio de backend: uma API REST que registra tr
 ## Stack
 
 - Java 21 e Spring Boot
-- Maven Wrapper e Bean Validation
+- Maven e Bean Validation
 - Armazenamento em memória, sem banco externo
 
 ## Rodar localmente
 
-Pré-requisito: JDK 21. O Maven Wrapper baixa a distribuição do Maven quando necessário.
+Pré-requisitos: JDK 21 e Maven instalados.
 
 ~~~bash
-./mvnw spring-boot:run
+mvn spring-boot:run
 ~~~
 
-No PowerShell:
-
-~~~powershell
-.\mvnw.cmd spring-boot:run
-~~~
 
 A API sobe em http://localhost:8081.
 
@@ -49,7 +44,5 @@ O valor precisa ser não negativo e a data não pode estar no futuro. O armazena
 ## Testes
 
 ~~~bash
-./mvnw test
+mvn test
 ~~~
-
-No Windows, use .\mvnw.cmd test.
