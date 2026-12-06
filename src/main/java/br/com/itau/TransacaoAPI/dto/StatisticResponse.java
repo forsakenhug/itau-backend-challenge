@@ -22,7 +22,7 @@ public record StatisticResponse(
         BigDecimal max
 ) {
 
-    public static StatisticResponse vazia() {
+    public static StatisticResponse empty() {
         return new StatisticResponse(
                 0L,
                 BigDecimal.ZERO,
