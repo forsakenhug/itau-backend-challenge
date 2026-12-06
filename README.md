@@ -2,38 +2,38 @@
 
 [![Java CI](https://github.com/forsakenhug/itau-backend-challenge/actions/workflows/java.yml/badge.svg)](https://github.com/forsakenhug/itau-backend-challenge/actions/workflows/java.yml)
 
-Implementação independente do desafio de backend: uma API REST que registra transações e calcula estatísticas sobre uma janela móvel de **60 segundos**. Não é um projeto oficial do Itaú.
+An independent implementation of the Itaú backend challenge. This REST API records transactions and computes statistics over a rolling **60-second** window. It is not an official Itaú project.
 
 ## Stack
 
-- Java 21 e Spring Boot
-- Maven Wrapper e Bean Validation
-- Armazenamento em memória, sem banco externo
+- Java 21 and Spring Boot
+- Maven Wrapper and Bean Validation
+- In-memory storage; no external database
 
-## Rodar localmente
+## Run locally
 
-Pré-requisito: **JDK 21**. O Maven Wrapper baixa a versão fixada do Maven; não é preciso instalar o Maven separadamente.
+Install **JDK 21**. The Maven Wrapper downloads the pinned Maven version, so a separate Maven installation is not required.
 
 ~~~bash
 ./mvnw spring-boot:run
 ~~~
 
 
-No PowerShell, use .\mvnw.cmd spring-boot:run.
+In PowerShell, run `.\mvnw.cmd spring-boot:run`.
 
-A API sobe em http://localhost:8081.
+The API listens at `http://localhost:8081`.
 
 ## Endpoints
 
-| Método | Rota | Comportamento |
+| Method | Path | Behavior |
 | --- | --- | --- |
-| POST | /transacao | Registra uma transação válida e retorna 201. |
-| GET | /estatistica | Retorna contagem, soma, média, mínimo e máximo da janela recente. |
-| DELETE | /transacao | Limpa as transações em memória e retorna 200. |
+| POST | `/transacao` | Records a valid transaction and returns `201`. |
+| GET | `/estatistica` | Returns the count, sum, average, minimum, and maximum for the current window. |
+| DELETE | `/transacao` | Clears all in-memory transactions and returns `200`. |
 
-### Exemplo de ponta a ponta
+### End-to-end example
 
-O exemplo usa o instante atual para a transação cair dentro da janela de estatísticas.
+The example uses the current UTC timestamp so the transaction falls inside the statistics window.
 
 ~~~bash
 curl -i http://localhost:8081/transacao \
@@ -43,18 +43,18 @@ curl -i http://localhost:8081/transacao \
 curl http://localhost:8081/estatistica
 ~~~
 
-O valor precisa ser não negativo e a data não pode estar no futuro. JSON inválido ou campos ausentes retornam 400; valor negativo ou data futura retornam 422. O armazenamento é volátil: reiniciar a aplicação apaga as transações. A janela de consulta é configurável em [application.properties](src/main/resources/application.properties).
+The amount must be nonnegative and the timestamp cannot be in the future. Malformed JSON or missing fields return `400`; negative amounts or future timestamps return `422`. Restarting the application clears its in-memory data. The window length is configurable in [`application.properties`](src/main/resources/application.properties).
 
-## Decisões de implementação
+## Implementation notes
 
-- Comparação de timestamps por instante, independentemente do fuso informado no JSON.
-- A janela considera o intervalo (agora - 60 s, agora]. Entradas antigas são aceitas, mas não entram no cálculo e não ocupam espaço na janela ativa.
-- Valores monetários usam BigDecimal. A soma, o mínimo e o máximo são calculados em uma única passagem sobre um snapshot consistente da janela.
+- Timestamps are compared as instants, regardless of the UTC offset in the request.
+- The default interval is `(now - 60 seconds, now]`. Older transactions are accepted, but they are neither retained nor counted in the active window.
+- Amounts use `BigDecimal`. The sum, minimum, and maximum are computed in a single pass over a consistent snapshot of the window.
 
-## Testes
+## Tests
 
 ~~~bash
 ./mvnw verify
 ~~~
 
-No PowerShell, use .\mvnw.cmd verify. Os testes cobrem o limite da janela, agregação, validação e as rotas HTTP reais.
+In PowerShell, run `.\mvnw.cmd verify`. Tests cover the window boundary, aggregation, validation, and the HTTP endpoints.
