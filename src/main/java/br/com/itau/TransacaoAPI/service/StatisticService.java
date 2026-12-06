@@ -2,64 +2,39 @@ package br.com.itau.TransacaoAPI.service;
 
 import br.com.itau.TransacaoAPI.dto.StatisticResponse;
 import br.com.itau.TransacaoAPI.model.Transaction;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.stereotype.Service;
-
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.util.List;
+import org.springframework.stereotype.Service;
 
 @Service
 public class StatisticService {
+    private static final int AVERAGE_SCALE = 12;
 
-    private static final Logger log = LoggerFactory.getLogger(StatisticService.class);
-    private static final int CASAS_MEDIA_DIVISAO = 12;
+    private final TransactionService transactionService;
 
-    private final TransactionService asMemoriaTransacoes;
-
-    private final long propJanelaSegundaDaMatematicaConfig;
-
-    public StatisticService(
-            TransactionService dServiceAche,
-            @Value("${estatistica.janela-segundos:60") long propertiesApplication) {
-
-        this.asMemoriaTransacoes = dServiceAche;
-        this.propJanelaSegundaDaMatematicaConfig = propertiesApplication;
+    public StatisticService(TransactionService transactionService) {
+        this.transactionService = transactionService;
     }
 
-    public StatisticResponse facaCalculacao() {
-        long temporizadorInicio = System.currentTimeMillis();
-        List<Transaction> listaDasRecentesMemoria = asMemoriaTransacoes.searchAllRecent(propJanelaSegundaDaMatematicaConfig);
-
-        if (listaDasRecentesMemoria.isEmpty()) {
-            log.debug("Listou tudo: tem nada chefe");
-            return StatisticResponse.vazia();
+    public StatisticResponse calculate() {
+        List<Transaction> transactions = transactionService.recentSnapshot();
+        if (transactions.isEmpty()) {
+            return StatisticResponse.empty();
         }
 
-        long aQuantidadeDeTransacDosSegsCount = listaDasRecentesMemoria.size();
+        BigDecimal sum = BigDecimal.ZERO;
+        BigDecimal min = transactions.getFirst().valor();
+        BigDecimal max = min;
+        for (Transaction transaction : transactions) {
+            BigDecimal amount = transaction.valor();
+            sum = sum.add(amount);
+            min = min.min(amount);
+            max = max.max(amount);
+        }
 
-        BigDecimal aSomaSumerSometriaTotalS = listaDasRecentesMemoria.stream()
-                .map(Transaction::valor)
-                .reduce(BigDecimal.ZERO, BigDecimal::add);
-
-        BigDecimal minimu = listaDasRecentesMemoria.stream()
-                .map(Transaction::valor)
-                .min(BigDecimal::compareTo)
-                .orElse(BigDecimal.ZERO);
-
-        BigDecimal maximu = listaDasRecentesMemoria.stream()
-                .map(Transaction::valor)
-                .max(BigDecimal::compareTo)
-                .orElse(BigDecimal.ZERO);
-
-
-        BigDecimal averagem = aSomaSumerSometriaTotalS.divide(BigDecimal.valueOf(aQuantidadeDeTransacDosSegsCount), CASAS_MEDIA_DIVISAO, RoundingMode.HALF_UP);
-
-                long tempoDoProcessAposMiliSecDoPC = System.currentTimeMillis() - temporizadorInicio;
-        log.info("Processamento durou pra calculo foi rapido ne: {}ms", tempoDoProcessAposMiliSecDoPC);
-
-        return new StatisticResponse(aQuantidadeDeTransacDosSegsCount, aSomaSumerSometriaTotalS, averagem, minimu, maximu);
+        int count = transactions.size();
+        BigDecimal average = sum.divide(BigDecimal.valueOf(count), AVERAGE_SCALE, RoundingMode.HALF_UP);
+        return new StatisticResponse(count, sum, average, min, max);
     }
 }
