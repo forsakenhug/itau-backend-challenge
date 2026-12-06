@@ -14,8 +14,7 @@ public record TransactionRequest(
         @NotNull(message = "O campo 'valor é obrigatório")
         BigDecimal valor,
 
-        // String parser correta
-        @Schema(description = "Data/hora da transação no formato ISO 8061 com Offset", example = "2020-08-07T12:34:56.789-03:00")
+        @Schema(description = "Data/hora da transação no formato ISO 8601 com Offset", example = "2020-08-07T12:34:56.789-03:00")
         @NotNull(message = "O campo 'dataHora' é obrigatório")
 
         @JsonFormat(shape = JsonFormat.Shape.STRING)
